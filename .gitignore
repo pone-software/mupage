@@ -1,0 +1,5 @@
+standalone/mupage.exe
+*.o
+__pycache__/
+*.i3*
+*.log

@@ -19,8 +19,6 @@ inline double Pi() { return M_PI; }
 //! Length [L]
 //
 inline double MeterToKm() { return 1.e-3; }
-inline double KmToMeter() { return 1.e+3; }
-inline double Km2ToMeter2() { return KmToMeter() * KmToMeter(); }
 
 //
 //! Angle
@@ -36,13 +34,20 @@ inline double sTOdays() { return 1 / 86400.; }
 //
 //! Energy [E]
 //
-inline double GeVtoTeV() { return 1.e-3; }
 inline double TeVtoGeV() { return 1.e+3; }
 
-typedef std::string MUPAGE;
+// renamed from "MUPAGE": that name is now the IceTray project/namespace name
+typedef std::string MupageString;
 
-const MUPAGE versn = GIT_VERSION;
-const MUPAGE dater = BUILD_DATE;
+// normally defined by the build system; fall back so the IceTray build does not need them
+#ifndef GIT_VERSION
+#define GIT_VERSION "unknown"
+#endif
+#ifndef BUILD_DATE
+#define BUILD_DATE "unknown"
+#endif
+
+const MupageString versn = GIT_VERSION;
 
 typedef double ENERGY;
 
@@ -68,7 +73,6 @@ extern ANTADouble can_center_x;
 extern ANTADouble can_center_y;
 extern ANTADouble Zmax;
 extern ANTADouble Zmin;
-extern ANTADouble Zmax;
 extern ANTADouble CANr;
 extern ANTADouble EnlargedCANr;
 extern ANTADouble CANh;
@@ -88,15 +92,10 @@ extern ANTAUInt numrun;
 extern ANTAString OutputFileName;
 extern ANTAString OutputFormat;
 extern ANTAString LivetimeFileName;
-extern ANTAString ParameterFileName;
-extern ANTAString DetectorFileName;
-extern ANTAString RootOutputFile;
 extern ANTAUlInt TimeStampStart;
 extern ANTAUlInt TimeStampStop;
 extern ANTABool GenTime;
 extern ANTABool TimeOrder;
-extern ANTABool histo;
-extern ANTABool lib_det;
 extern ANTABool doweighted;
 
 // WARNING: Do not change the units!
@@ -106,7 +105,6 @@ inline double kmTOkmwe() { return 1. * density; }
 
 inline double CANheight() { return Zmax - Zmin; }        /* in m  */
 inline double centerZ() { return (Zmax + Zmin) * 0.5; }  /* in m  */
-inline double CANradius() { return CANr * MeterToKm(); } /* in km */
 inline double DEPTHmin() { return DEPTHmax - CANheight() * MeterToKm(); }
 /* in km */
 inline double Qmin() { return THETAmin * DegToRad(); }         /* in rad */
@@ -114,7 +112,6 @@ inline double Qmax() { return THETAmax * DegToRad(); }         /* in rad */
 inline double weDEPTHmin() { return DEPTHmin() * kmTOkmwe(); } /* in km.w.e. */
 inline double weDEPTHmax() { return DEPTHmax * kmTOkmwe(); }   /* in km.w.e. */
 inline double max(const double& a, const double& b) { return a > b ? a : b; }
-inline double min(const double& a, const double& b) { return a < b ? a : b; }
 
 /* Parameters from APP 25 (2006) 1-13 */
 extern FLUX K0a;

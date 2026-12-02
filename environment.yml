@@ -1,7 +1,0 @@
-name: mupage
-channels:
-  - conda-forge
-dependencies:
-  - boost>=1.83
-  - root>=6.30.2
-  - cmake>=3.28

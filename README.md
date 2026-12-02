@@ -1,3 +1,7 @@
+# README_ICETRAY.md
+
+Take a look at this file for details on what was changed in order to make mupage run like an icetray module
+
 # MUPAGE : a MUon GEnerator from PArametric formulas. 
 
 The MUPAGE code was developed for the production of atmospheric 

@@ -22,26 +22,6 @@
 #include "TObject.h"
 #endif
 /* -------------------------------------------------------------------------- */
-class Vec2D {
- public:
-  double x, y;
-
- public:
-  Vec2D() : x(0), y(0) {}                        ///< Constructor
-  Vec2D(double xx, double yy) : x(xx), y(yy) {}  ///< Complete constructor
-  ~Vec2D() {}                                    ///< destructor
-
-  inline double dot(Vec2D& v) const {
-    return (x * v.x + y * v.y);
-  }  ///< dot product
-
-  //! Euclidian distance- bug corrected on sept. 2001 - Th.S.
-  inline double distance(Vec2D& v) const {
-    return sqrt((x - v.x) * (x - v.x) + (y - v.y) * (y - v.y));
-  }
-};
-
-/* -------------------------------------------------------------------------- */
 class Vec3D
 #ifdef ROOTSUPPORT
     : public TObject
@@ -59,12 +39,10 @@ class Vec3D
   void set(double xx, double yy,
            double zz);  ///< desc: give vector value (xx,yy,zz)
 
-  double dot(const Vec3D& v) const;  ///< dot-product with another vector
   double distance(
       const Vec3D& v) const;  ///< distance to another vector: length(this-v)
   double length() const;      ///< lenght of the vector
 
-  Vec3D& normalize();           ///< scale vector so its length is 1
   Vec3D& operator*=(double a);  ///< multiply with a scalar
   Vec3D& operator*=(
       const Vec3D& v);          ///< Multiply elementwise by another vector
@@ -111,9 +89,6 @@ inline Vec3D crossproduct(const Vec3D& a, const Vec3D& b) {
 }
 
 /* inline function definitions for Vec3D */
-inline double Vec3D::dot(const Vec3D& v) const {
-  return (x * v.x + y * v.y + z * v.z);
-}
 inline double Vec3D::distance(const Vec3D& v) const {
   Vec3D w = v - *this;
   return w.length();
@@ -172,13 +147,6 @@ inline std::istream& Vec3D::Streamer(std::istream& in) {
 }
 inline std::ostream& Vec3D::Streamer(std::ostream& out) const {
   return out << x << " " << y << " " << z;
-}
-inline Vec3D& Vec3D::normalize() {
-  double n = length();
-  x /= n;
-  y /= n;
-  z /= n;
-  return *this;
 }
 
 #endif

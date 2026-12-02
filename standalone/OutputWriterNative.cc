@@ -11,7 +11,12 @@
 
 #include "OutputWriterNative.hh"
 
+#include <iostream>
+
 OutputWriterNative::OutputWriterNative() {
+  std::cout << std::endl
+            << "Creating output file " << OutputFileName << " with format "
+            << OutputFormat << std::endl;
   fOutStream.open(OutputFileName.c_str(), std::ios::out);
 }
 

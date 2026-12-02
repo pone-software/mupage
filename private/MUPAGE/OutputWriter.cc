@@ -11,8 +11,4 @@
 
 #include "OutputWriter.hh"
 
-OutputWriter::OutputWriter() {
-  std::cout << std::endl
-            << "Creating output file " << OutputFileName << " with format "
-            << OutputFormat << std::endl;
-}
+OutputWriter::OutputWriter() {}

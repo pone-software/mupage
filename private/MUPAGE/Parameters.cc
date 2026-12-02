@@ -24,8 +24,6 @@ ANTAUsInt MULTmin = 1;
 ANTAUsInt MULTmax = 100;
 ANTAUsInt GEANTid = 5;
 ANTADouble density = 1.03;
-ANTADouble AbsLength = 55;
-ANTADouble NAbsLength = 2.5;
 ANTADouble Ethreshold = 0.001;
 
 typedef double FLUX;
@@ -92,13 +90,8 @@ ANTAString OutputFormat = "antares";
 ANTAString OutputFormat = "native";
 #endif
 ANTAString LivetimeFileName = "";
-ANTAString ParameterFileName;
-ANTAString DetectorFileName;
-ANTAString RootOutputFile;
 ANTAUlInt TimeStampStart = 0;
 ANTAUlInt TimeStampStop = 0;
 ANTABool GenTime = false;
 ANTABool TimeOrder = true;
-ANTABool histo;
-ANTABool lib_det;
 ANTABool doweighted = false;

@@ -20,8 +20,8 @@ class Random {
   Random(std::mt19937::result_type seed);
   virtual ~Random() {};  //!< virtual destructor
 
-  //! random value [0,1)
-  double Rndm();
+  //! random value [0,1)  (virtual: the IceTray module replaces it by the tray's I3RandomService)
+  virtual double Rndm();
   //! random Exp value
   double Exp(double tau);
 };
