@@ -7,7 +7,8 @@ full Monte Carlo simulation but using parametric formulas described in Ref. [1].
 The first release was written by G. Carminati, M. Bazzotti, A. Margiotta, M. Spurio in 2007 within the ANTARES Collaboration and described in Ref. [2].
 
 The code is maintained by the KM3NeT collaboration since v3r5.
-Update Dec. 2026: a PONE dedicated rewrite to allow running mupage as a tray module.
+
+**Update Dec. 2026: a PONE dedicated rewrite to allow running mupage as a tray module.**
 
 # Getting started
 
@@ -74,7 +75,7 @@ method `WriteEvent`.
 The second class method, `DAQ()`, fills the first simulation frame upon first call with `FillSFrame()`. The `S` frame
 contains the total simulated livetime, and the livetime error. This frame serves a specific purpose: in case you are 
 using more than one mupage file to simulate some livetime or to plot rates with more statistics, this first `S` frame in 
-each file can be used to sum the simulated livetimes. The correct expression for the rate is then $1/\sigma Livetime$.
+each file can be used to sum the simulated livetimes. The correct expression for the rate is then $1/\Sigma Livetime$.
 On subsequent calls, it fills a `Q` frame with an element of the event vector using `FillFrame(frame, events_[next_])`. 
 The `FillFrame()` method converts the information stored in the events vector as c++ data structures into `I3` data types. 
 It fills an `I3MCTree` with `I3Particle` objects, following the convention used in `MUPAGE_Importer.py` previously - the
@@ -115,6 +116,7 @@ The extra arguments for the parser are given in ExtraArgs=["--Zmin=-500", "--Zma
 Below I left some of the relevant lines from the original README, deleting the things that were not relevant for the new mupage build.
 I left also the old file structure as I refer to it above when comparing the new files to the old mupage.
 
+# Leftover (but still useful) documentation from KM3NeT mupage
 
 ## How to modify input parameters
   
@@ -147,7 +149,7 @@ I left also the old file structure as I refer to it above when comparing the new
 
 - We provide python notebooks in `notebooks` to plot the parametrisations.
 
-# Brief description of the files
+## Brief description of the files
 
  - `src/mupage.cc`: C++ code; MUPAGE main source there.
 
@@ -176,7 +178,7 @@ I left also the old file structure as I refer to it above when comparing the new
 
  - `inc/Vector.hh` && `src/Vector.cc` : class to store 2D and 3D vectors
 
-# References:
+## References:
 
 [1] A parameterisation of single and multiple muons in the deep water or ice https://doi.org/10.1016/j.astropartphys.2005.10.005
 
