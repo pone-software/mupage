@@ -1,7 +1,3 @@
-# README_ICETRAY.md
-
-Take a look at this file for details on what was changed in order to make mupage run like an icetray module
-
 # MUPAGE : a MUon GEnerator from PArametric formulas. 
 
 The MUPAGE code was developed for the production of atmospheric 
@@ -11,48 +7,116 @@ full Monte Carlo simulation but using parametric formulas described in Ref. [1].
 The first release was written by G. Carminati, M. Bazzotti, A. Margiotta, M. Spurio in 2007 within the ANTARES Collaboration and described in Ref. [2].
 
 The code is maintained by the KM3NeT collaboration since v3r5.
+Update Dec. 2026: a PONE dedicated rewrite to allow running mupage as a tray module.
 
 # Getting started
 
-- The code tested on gcc version 11.4.0 (Ubuntu 22.04.5 LTS), root-6.28.04, 11.5.0 (Rocky Linux9)
-- It was also tested on macOS Sequoia (with CMake only)
-
-Then you can build the code using either make or CMake.
-### Build with make
-
-Remaining in the mupage directory, you can proceed with the basic code compiling typing
+To build IceTray compatible MUPAGE, an icetray image and configured environment is required for the code to be used as a tray module.
+Old standalone mupage was preserved in standalone/ for now, to verify the new codes are working as intended. To build the old mupage executable,
+run:
 ```
-./configure
-make 
+./standalone/build.sh
 ```
-and run the code with
-```
-./test.sh
-```
+Below I include some instructions to build the new IceTray-compatible MUPAGE: once it becomes a part of the container I can remove this.
+For now, I will include this for developers to be able to test it before it is included in the icetray container.
 
 ### Build with CMake
 
-To build with CMake use : 
+Preliminary steps: clone the repo, and enter an icetray apptainer environment, with variables such as $I3_SRC and $I3_BUILD correctly
+pointing to the source and build directories of mupage
+
+Then, to build the Icetray-compatible mupage with CMake use : 
+```
+cmake ${I3_SRC}
+cmake --build ${I3_BUILD} --target MUPAGE MUPAGE-pybindings
+```
+
+# New code structure
 
 ```
-mkdir build
-cd build
-cmake .. -DKM3NET_MUPAGE_ENABLE_ANTARES=OFF -DKM3NET_MUPAGE_ENABLE_KM3NET=OFF -DCMAKE_BUILD_TYPE=Release
-cmake --build . --target install
+MUPAGE/
+├── CMakeLists.txt                  builds libMUPAGE.so and _MUPAGE.so  (adapt to your flagship tree)
+├── python/__init__.py              makes `from icecube import MUPAGE` load the library
+├── public/MUPAGE/
+│   ├── MUPAGEGenerator.h           the I3Module (declaration)
+│   └── GeneratedEvent.h            plain structs shared by core and module (no IceTray types)
+├── private/MUPAGE/
+│   ├── MUPAGEGenerator.cxx         NEW  the I3Module: parameters, Configure, DAQ, I3 conversion
+│   ├── EventCollector.hh           NEW  OutputWriter that stores events as plain structs
+│   ├── Generator.cc/.hh            NEW  main() of mupage.cc, turned into RunGenerator()
+│   ├── ParseArgs.cc/.hh            NEW  ParseArgs() of mupage.cc, moved verbatim (+1 line)
+│   ├── Muons, Random, EventTime, Vector, OutputWriter, Parameters.cc   UNCHANGED
+│   ├── Parameters.hh               2 small edits (see below)
+│   └── CLI11.hpp                   UNCHANGED (was externals/CLI)
+├── private/pybindings/MUPAGE.cxx   NEW  loads libMUPAGE (no custom classes to expose)
+├── resources/{data,example}        parameter files, example tray script
+└── standalone/                     the classic mupage.exe, built from the SAME core; not part of IceTray
+    ├── mupage.cc  OutputWriterNative.*  build.sh  run_checks.sh  test_collector.cc  benchmark/
 ```
+
+the following files:
+```
+libMUPAGE.so
+_MUPAGE.so
+```
+are created upon compilation instead of the old executable. This allows the runnning of mupage as a tray module.
+
+The file `MupageGenerator.cxx` contains the `I3Module` which is called from python. The `Configure()` class method
+first loads the input parameters parsed from python. These consist of parameters such as the number of events to generate,
+the random seed, the output file, the parameter file to use, some booleans to store additional information 
+in output (`StoreHeader` and `StoreConfiguration`),and finally `ExtraArgs` - here the user can parse simulation details
+such as can height, minimum and maximum multiplicity, and other parameters whose defaults are stored in the parameter file 
+(in `resources/data/`), which get overriden by what the user parses. The configure method then calls `RunGenerator()`, a class 
+contained in `Generator.cc`. This class contains the main mupage code: the loop which generates the muon events according to 
+a given parametric formula and computes the livetime. This gets stored in an event vector, `events_` using the class `EventCollector`,
+method `WriteEvent`. 
+
+The second class method, `DAQ()`, fills the first simulation frame upon first call with `FillSFrame()`. The `S` frame
+contains the total simulated livetime, and the livetime error. This frame serves a specific purpose: in case you are 
+using more than one mupage file to simulate some livetime or to plot rates with more statistics, this first `S` frame in 
+each file can be used to sum the simulated livetimes. The correct expression for the rate is then $1/\sigma Livetime$.
+On subsequent calls, it fills a `Q` frame with an element of the event vector using `FillFrame(frame, events_[next_])`. 
+The `FillFrame()` method converts the information stored in the events vector as c++ data structures into `I3` data types. 
+It fills an `I3MCTree` with `I3Particle` objects, following the convention used in `MUPAGE_Importer.py` previously - the
+parent particle is set to unknown with no type or energy, and then the generated muon(s) are set as daughters with their
+generated positions, direction, energies, type and times relative to the first muon at `t=0`. Besides the `I3MCTree`, 
+an `I3MapStringDouble` is also added to each frame, containing: 
+
+```
+["RateWeight"]        the rate, 1/livetime [s^-1]
+["GenerationWeight"]  the generation weight, equal to 1 unless using weighted mode to run mupage
+["Livetime"]          the simulated livetimes
+["Multiplicity"]      the generated bundle multiplicity
+["MuonsAtCan"]        number of muons that reach the can after energy losses are applied
+["BundleEnergy"]      the generated energy of the muon bundle
+["EventTime"]         the event time; usually 0 unless a time range is set
+```  
+
+Edits to legacy files
+* `Parameters.hh`: `typedef std::string MUPAGE` -> `MupageString` (the name is now the project name);
+  defaults for `GIT_VERSION` / `BUILD_DATE` if the build does not define them.
+* `ParseArgs` -> ParseArgs.cc (one added line keeps the printed configuration).
+
+
+# Example
+
+An example of how mupage is run is provided. Use: 
+```
+resources/example/run_mupage.py -p resources/data/parameters_DAEMON.dat -n $NEVENTS -s $SEED -o $OUTPUT
+```
+where -n is the number of events, -s is the seed and -o is the output file to write. The example contains the minimum
+necessary code to execute mupage as a tray module:
+1. create a tray, a random service object and `I3RandomService`
+2. call mupage with example input arguments to the tray module
+
+The old parser that overrides the parameter file has been preserved in order to not complicate things too much.
+The extra arguments for the parser are given in ExtraArgs=["--Zmin=-500", "--Zmax=500", "--CANr=1000"]
+
+Below I left some of the relevant lines from the original README, deleting the things that were not relevant for the new mupage build.
+I left also the old file structure as I refer to it above when comparing the new files to the old mupage.
+
 
 ## How to modify input parameters
-
-- In `test.sh` it is possible to modify the random seed, the run number
-  and the number of events to generate. It is also possible to choose the name
-  and in which folder output files will be written by MUPAGE code and select the 
-  detector (by default, there is the most updated). Furthermore it is 
-  possible to choose the output format among the availabe ones. 
-  To see the complete list of running options and how to use them type
-
-```
-./mupage.exe -h
-```
   
 - `dat/parameters.dat` is the minimum configuraiton file; it is possible to modify the minimum and the 
   maximum value of muon multiplicity, the minimum and the maximum value of 
@@ -64,10 +128,9 @@ cmake --build . --target install
 
 - `dat/parameters_original.dat` which has explicit parametrisation values from [1].
   
-- `dat/parameters_DAEMON.dat` which is based on the fit of the DAEMON flux model <https://github.com/mceq-project/daemonflux>.
+- `dat/parameters_DAEMON.dat` which is based on the fit of the DAEMON flux model <https://github.com/mceq-project/daemonflux>. NEW: https://doi.org/10.48550/arXiv.2612.03649
 
 - `dat/parameters_CORSIKA_Sibyll2.3d.dat` which is based on the fit of the CORSIKA Sibyll 2.3d simulations <https://doi.org/10.1140/epjc/s10052-024-13018-8> .
-
 
 
 **WARNING: Use the reported units!**
@@ -83,71 +146,6 @@ cmake --build . --target install
     factor 4.
 
 - We provide python notebooks in `notebooks` to plot the parametrisations.
-
-# Output files 
-
-MUPAGE generates two output files:
-
-**1. event output file:** file containing the events generated by the code. In the native format, it is an ASCII file. 
-The first line reports the run number and the second one the livetime and its error expressed in seconds. 
-The following lines report the info of the generated muons in a formatted table where columns are: 
-
-    - the event id
-    - the muon id in the event
-    - the muon vertex coordinates in meters
-    - the muon direction cosines
-    - the muon energy in GeV
-    - event time
-    - the muon delay time in ns respect to the bundle core arrival to the can 
-    - muon (event) weight
-
-```
-Run Number: 23
-livetime: 0.143    0.0
-              1    1   1.551e+02   2.995e+02   3.140e+02   6.468e-01   1.927e-01  -7.379e-01   5.855e+03   0.000e+00   1.108e-03
-              2    1  -7.941e+01  -1.501e+01   3.140e+02   5.878e-01  -1.219e-01  -7.998e-01   8.504e+03   0.000e+00   9.641e-04
-              3    1  -3.515e+01   2.180e+02   3.140e+02  -1.094e-01   2.275e-01  -9.676e-01   5.921e+03   0.000e+00   6.815e-04
-              4    1   6.688e+01  -1.108e+02   3.140e+02  -7.755e-01  -3.659e-01  -5.145e-01   1.272e+02   1.136e+01   1.288e-03
-              4    2   7.265e+01  -1.093e+02   3.140e+02  -7.755e-01  -3.659e-01  -5.145e-01   4.903e+03  -5.481e+00   1.288e-03
-...
-...
-...
-```
-
-**2. livetime output file:** file containg info about the generated livetime. This is an ASCII file reporting the number
-of generated events and how many of these events are arriving on the upper disk of the detector can. In the table, the user can find the 
-values used to compute the equivalent livetime for every range of zenithal angles. `N*` is the number of single events generated on the 
-upper disk of the CAN in that specific range of zenithal angles. `Delta N*` is the statistical (Poisson) error of `N*`. `N*_MC` is the 
-expected rate of single muon events at that given solid angle. `T` is the equivalent livetime `(T = N*/N*_MC)` and `Delta T` is the 
-statistical error `(Delta T = Delta N*/N*_MC)`.
-
-The average livetime is the weighted average of all livetimes in that table with the error computed as the square root of the variance.
-The method to compute the equivalent livetime of a run is described in Ref. [2].
-
-An example of the livetime output file is below:
-
-```
-Generated events: 1000
-Generated events with multiplicity 1 on the upper disk of the CAN: 555
-
-Events with energy higher than energy of threshold: 1000
-Events with energy lower than energy of threshold: 0
-
-theta (degrees)    N*   Delta N*    N*_MC     T (sec)   Delta T
-****************************************************************
-     [0,10]        34        6      22.9       1.49       0.3
-    ]10,12]        16        4       9.6       1.67       0.4
-    ]12,14]        26        5      11.0       2.35       0.5
-    ]14,16]        17        4      12.4       1.37       0.3
-    ]16,18]        25        5      13.5       1.85       0.4
-    ]18,20]        18        4      14.5       1.24       0.3
-    ...
-    ...
-    ...
-
-Average livetime = (1.54 pm 0.07) sec
-                 = (1.78e-05 pm 8e-07) days
-```
 
 # Brief description of the files
 

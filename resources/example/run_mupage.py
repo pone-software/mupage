@@ -29,7 +29,13 @@ tray.AddModule("MUPAGEGenerator", "mupage",
                RunNumber=args.runnumber,
                RandomService="I3RandomService",
                # anything in the parameter file can be overridden like on the command line:
-               # ExtraArgs=["--Zmin=-500", "--Zmax=500", "--CANr=1000"],
+               #ExtraArgs=[
+               #     "--Zmin=-500",
+               #     "--Zmax=500",
+               #     "--CANr=1000",
+               #     "--MULTmin=101",
+                #    "--MULTmax=1000",
+                #],
                )
 
 # --- later in the same tray, exactly like after LeptonInjector: ---
